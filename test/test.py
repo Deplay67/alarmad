@@ -1,31 +1,26 @@
-# SPDX-FileCopyrightText: © 2024 Tiny Tapeout
-# SPDX-License-Identifier: Apache-2.0
+<!---
 
-import cocotb
-from cocotb.triggers import Timer
+This file is used to generate your project datasheet. Please fill in the information below and delete any unused
+sections.
 
-@cocotb.test()
-async def test_alarma_32_combinaciones(dut):
-    dut.ena.value = 1
-    dut.ui_in.value = 0
-    dut.uio_in.value = 0
-    dut.rst_n.value = 1
-    await Timer(10, units="ns")
+You can also include images in this folder and reference them in the markdown. Each image must be less than
+512 kb in size, and the name of the image must contain ONLY letters, numbers, underscores, and periods.
 
-    for i in range(32):
-        dut.ui_in.value = i
-        await Timer(10, units="ns")
+-->
 
-        sensores = i & 0x0F
-        habilitado = (i >> 4) & 0x01
-        cuenta = bin(sensores).count("1")
+## How it works
 
-        l0 = 1 if (habilitado == 1 and cuenta >= 1) else 0
-        l1 = 1 if (habilitado == 1 and cuenta >= 2) else 0
-        l2 = 1 if (habilitado == 1 and cuenta == 0) else 0
-        l3 = 1 if (habilitado == 0) else 0
+Este proyecto implementa un circuito lógico combinacional para un sistema de alarma residencial con cuatro sensores de entrada (`ui_in[0]` a `ui_in[3]`) y un interruptor general de habilitación (`ui_in[4]`):
 
-        esperado = (l3 << 3) | (l2 << 2) | (l1 << 1) | l0
-        salida = int(dut.uo_out.value) & 0x0F
+- **Sistema deshabilitado (`ui_in[4] = 0`):** Enciende únicamente `uo_out[3]` (LED3).
+- **Condición segura (`ui_in[4] = 1` y 0 sensores activos):** Enciende únicamente `uo_out[2]` (LED2).
+- **Alarma activada (`ui_in[4] = 1` y 1 o más sensores activos):** Enciende `uo_out[0]` (LED0).
+- **Alerta crítica (`ui_in[4] = 1` y 2 o más sensores activos):** Enciende `uo_out[1]` (LED1) junto con `uo_out[0]` (LED0).
 
-        assert salida == esperado, f"Fallo en {i:05b}: esperado {esperado:04b}, obtenido {salida:04b}"
+## How to test
+
+El testbench en `test/test.py` recorre las 32 combinaciones posibles de las 5 entradas (`ui_in[4:0]` de `00000` a `11111`) y verifica que las salidas `uo_out[3:0]` correspondan con cada estado esperado del sistema de alarma.
+
+## External hardware
+
+Switches y LEDs externos conectados a las entradas `ui_in[4:0]` y salidas `uo_out[3:0]`.
